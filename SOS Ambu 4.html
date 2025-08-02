@@ -1,0 +1,189 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SOS Ambulance - Réservation</title>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f3e5f5, #ce93d8);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #4a148c;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 35px;
+            border-radius: 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+            width: 410px;
+            text-align: center;
+            border-right: 3px solid #ab47bc;
+        }
+        .logo {
+            font-size: 2.7em;
+            color: #ab47bc;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .logo span {
+            margin-right: 12px;
+            text-shadow: 1px 1px 3px rgba(171, 71, 188, 0.3);
+        }
+        .logo svg {
+            width: 45px;
+            height: 45px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+            text-align: left;
+        }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #6a1b9a;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e1bee7;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus, .form-group select:focus {
+            border-color: #ab47bc;
+            outline: none;
+        }
+        button {
+            background: #ab47bc;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 1.15em;
+            font-weight: 600;
+        }
+        button:hover {
+            background: #8e24aa;
+        }
+        .contact {
+            margin-top: 15px;
+            font-size: 0.95em;
+            color: #9c27b0;
+        }
+        .contact a {
+            color: #ab47bc;
+            text-decoration: none;
+        }
+        .contact a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">
+            <span>SOS</span>
+            <svg width="45" height="45" viewBox="0 0 24 24" fill="none" stroke="#ab47bc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="2"/>
+                <path d="M2 8h20"/>
+                <path d="M6 12h12"/>
+                <path d="M6 16h12"/>
+            </svg>
+            <span>Ambulance</span>
+        </div>
+        <h2 style="color: #6a1b9a; font-weight: 700;">Réservez votre assistance</h2>
+        <form>
+            <div class="form-group">
+                <label for="name">Nom et Prénom *</label>
+                <input type="text" id="name" name="name" required>
+            </div>
+            <div class="form-group">
+                <label for="phone">Numéro de Téléphone *</label>
+                <input type="tel" id="phone" name="phone" pattern="[0-9]{10}" placeholder="Ex: 0612345678" required>
+                <small style="color: #9c27b0;">10 chiffres requis.</small>
+            </div>
+            <div class="form-group">
+                <label for="date">Date et Heure *</label>
+                <input type="datetime-local" id="date" name="date" required>
+            </div>
+            <div class="form-group">
+                <label for="type">Type de Transport *</label>
+                <select id="type" name="type" required>
+                    <option value="">Choisir...</option>
+                    <option value="vsl">VSL</option>
+                    <option value="ambulance">Ambulance</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="ssn">Numéro Sécurité Sociale *</label>
+                <input type="text" id="ssn" name="ssn" pattern="[0-9]{13}" placeholder="Ex: 1234567890123" required>
+                <small style="color: #9c27b0;">13 chiffres requis.</small>
+            </div>
+            <div class="form-group">
+                <label for="depart">Adresse Départ *</label>
+                <input type="text" id="depart" name="depart" required>
+            </div>
+            <div class="form-group">
+                <label for="arrival">Adresse Arrivée *</label>
+                <input type="text" id="arrival" name="arrival" required>
+            </div>
+            <button type="submit">Réserver Maintenant</button>
+        </form>
+        <div class="contact">
+            Support ? <a href="tel:+33123456789">Contactez-nous</a>
+        </div>
+    </div>
+</body>
+</html>
